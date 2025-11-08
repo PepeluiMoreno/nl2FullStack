@@ -1,0 +1,8 @@
+Domain: Minimal IAM
+Entities:
+- User(id UUID, email string unique, name string, created_at datetime)
+- Role(id UUID, name string unique)
+Relations:
+- User N:M Role via UserRole
+Rules:
+- A User must have at least one Role.

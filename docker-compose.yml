@@ -1,0 +1,62 @@
+services:
+  db:
+    container_name: nl2fs-db
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+
+  api:
+    container_name: nl2fs-api
+    build: ./backend-template
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    ports:
+      - "${BACKEND_PORT:-8040}:8040"
+    depends_on:
+      - db
+
+  web:
+    container_name: nl2fs-web
+    build: ./frontend-template
+    environment:
+      - GRAPHQL_URL=${GRAPHQL_URL}
+    ports:
+      - "${FRONTEND_PORT:-8050}:80"
+    depends_on:
+      - api
+
+  n8n:
+    container_name: nl2fs-n8n
+    image: n8nio/n8n:1.74.0
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      - N8N_HOST=${N8N_HOST}
+      - N8N_PORT=${N8N_PORT}
+      - N8N_PROTOCOL=${N8N_PROTOCOL}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE}
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    volumes:
+      - ./n8n-data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+      - ./backend-template:/data/backend-template:ro
+      - ./frontend-template:/data/frontend-template:ro
+    command: >
+      sh -lc "
+      mkdir -p /home/node/.n8n &&
+      chmod 700 /home/node/.n8n &&
+      n8n import:workflow --separate --input /workflows || true &&
+      n8n start
+      "
+
+volumes:
+  dbdata:

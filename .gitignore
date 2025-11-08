@@ -1,0 +1,16 @@
+node_modules/
+dist/
+pnpm-lock.yaml
+yarn.lock
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+.idea/
+.vscode/
+artifacts/
+*.zip
+.env
+.env.local
+.env.development
+.env.production
